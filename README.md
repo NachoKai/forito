@@ -67,7 +67,7 @@ To run this project, copy `.env.example` to `.env.development` and fill in the f
 
 ## Deployment
 
-The app is deployed on [Vercel](https://forito.vercel.app/) and connected to this GitHub repository. Every push to `main` triggers a production build and deploy automatically, and pull requests get preview deployments.
+The app is deployed on [Vercel](https://forito.vercel.app/) and connected to this GitHub repository. The production branch is `main`: every push to `main` triggers a production build and deploy automatically, and pull requests get preview deployments.
 
 Vercel configuration lives in `vercel.json` (build command `yarn build`, output directory `build`, SPA rewrites to `index.html`). The `REACT_APP_*` environment variables must also be configured in the Vercel project settings (Project → Settings → Environment Variables); they are not committed to the repository.
 
