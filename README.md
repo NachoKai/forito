@@ -23,11 +23,8 @@ Go to the project directory
   cd forito
 ```
 
-Start the Client
+Install dependencies and start the app
 
-```bash
-  cd client
-```
 ```bash
   yarn install
 ```
@@ -51,7 +48,7 @@ To run tests, run the following command
 
 ## Environment Variables
 
-To run this project, you will need to add the following environment variables to your .env file
+To run this project, copy `.env.example` to `.env.development` and fill in the following environment variables
 
 `REACT_APP_GOOGLE_CLIENT_ID`
 `REACT_APP_ADMIN`
@@ -66,6 +63,13 @@ To run this project, you will need to add the following environment variables to
 `REACT_APP_MEASUREMENT_ID`
 `REACT_APP_SERVER_URL`
 `REACT_APP_IMAGE_COLLECTION_NAME`
+
+
+## Deployment
+
+The app is deployed on [Vercel](https://forito.vercel.app/) and connected to this GitHub repository. Every push to `main` triggers a production build and deploy automatically, and pull requests get preview deployments.
+
+Vercel configuration lives in `vercel.json` (build command `yarn build`, output directory `build`, SPA rewrites to `index.html`). The `REACT_APP_*` environment variables must also be configured in the Vercel project settings (Project → Settings → Environment Variables); they are not committed to the repository.
 
 
 ## Tech Stack
