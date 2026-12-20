@@ -1,6 +1,5 @@
 import axios, { InternalAxiosRequestConfig } from 'axios'
 
-import { UserLocalStorageI } from '../types'
 import { isDev } from '../utils/checkIsDev'
 import { getUserLocalStorage } from '../utils/getUserLocalStorage'
 
@@ -19,12 +18,12 @@ export const api = axios.create({
 	timeout: 20_000,
 })
 
-const profile = localStorage.getItem('forito-profile')
-const { token }: UserLocalStorageI = getUserLocalStorage()
-
 api.interceptors.request.use(
 	(config: InternalAxiosRequestConfig) => {
-		if (profile) {
+		// Read the token on every request so login/logout take effect without a page reload
+		const { token } = getUserLocalStorage()
+
+		if (token) {
 			config.headers.authorization = `Bearer ${token}`
 		}
 

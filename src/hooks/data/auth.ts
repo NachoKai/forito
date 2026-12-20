@@ -27,16 +27,6 @@ interface SignupFormData {
 	confirmPassword: string
 }
 
-interface GoogleLoginData {
-	result?: {
-		googleId?: string
-		email?: string
-		name?: string
-		imageUrl?: string
-	}
-	token?: string
-}
-
 interface UpdateNameParams {
 	userId: string
 	firstName: string
@@ -63,18 +53,27 @@ interface UpdateNotificationsParams {
 	notifications: NotificationI[]
 }
 
+interface AuthProfile {
+	result?: unknown
+	data?: AuthProfile
+	token?: string
+}
+
+// The API may return the auth payload flat ({ result, token }) or wrapped in
+// { data: { result, token } }. Normalize both shapes before storing the profile.
+const getAuthProfile = (data: AuthProfile): AuthProfile => {
+	if (data?.result) return data
+	if (data?.data?.result) return data.data
+
+	return data
+}
+
 export const useLogin = () => {
 	return useMutation({
 		mutationFn: async (formData: LoginFormData) => {
-			try {
-				const { data } = await login(formData)
+			const { data } = await login(formData)
 
-				localStorage.setItem('forito-profile', JSON.stringify({ ...data }))
-			} catch (err) {
-				showError('Something went wrong when trying to log in. Please try again.')
-				console.error(err)
-				throw err
-			}
+			localStorage.setItem('forito-profile', JSON.stringify({ ...getAuthProfile(data) }))
 		},
 	})
 }
@@ -99,17 +98,9 @@ export const useLogout = () => {
 export const useSignup = () => {
 	return useMutation({
 		mutationFn: async (formData: SignupFormData) => {
-			try {
-				const { data } = await signup(formData)
+			const { data } = await signup(formData)
 
-				localStorage.setItem('forito-profile', JSON.stringify({ ...data }))
-			} catch (err) {
-				console.error(err)
-				throw err
-			}
-		},
-		onError: () => {
-			showError('Something went wrong when trying to sign up. Please try again.')
+			localStorage.setItem('forito-profile', JSON.stringify({ ...getAuthProfile(data) }))
 		},
 	})
 }
@@ -138,24 +129,6 @@ export const useGetUser = (id: string) => {
 		...getUserQuery,
 		user: getUserQuery?.data,
 	}
-}
-
-export const useGoogleLogin = () => {
-	return useMutation({
-		mutationFn: async (formData: GoogleLoginData) => {
-			try {
-				localStorage.setItem('forito-profile', JSON.stringify({ ...formData }))
-			} catch (err) {
-				console.error(err)
-				throw err
-			}
-		},
-		onError: () => {
-			showError(
-				'Something went wrong when trying to login with Google. Please try again.'
-			)
-		},
-	})
 }
 
 export const useUpdateUserName = () => {

@@ -1,77 +1,74 @@
 import { Button, Flex, HStack, Stack, Text, useBoolean } from '@chakra-ui/react'
-import { GoogleLogin } from 'react-google-login'
-import { FaEye, FaEyeSlash, FaGoogle } from 'react-icons/fa'
-import { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { FaEye, FaEyeSlash } from 'react-icons/fa'
+import { FormEvent, useState } from 'react'
 
-import { useGoogleLogin, useLogin, useSignup } from '../hooks/data/auth'
+import { useLogin, useSignup } from '../hooks/data/auth'
+import { getApiErrorMessage } from '../utils/getApiErrorMessage'
 import { showError } from '../utils/showError'
 import { FormInput } from './common/FormInput'
 
 const Auth = () => {
-	const navigate = useNavigate()
-	const clientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || null
 	const [isSignup, setIsSignup] = useBoolean()
 	const [showPassword, setShowPassword] = useBoolean()
 	const [showRepeatPassword, setShowRepeatPassword] = useBoolean()
+	const [confirmPasswordError, setConfirmPasswordError] = useState('')
 	const { mutateAsync: login, isLoading: isLoginLoading } = useLogin()
-	const { mutateAsync: googleLogin } = useGoogleLogin()
 	const { mutateAsync: signup, isLoading: isSignupLoading } = useSignup()
 	const isLoading = isLoginLoading || isSignupLoading
 
-	const onGoogleSuccess = async (res: any) => {
-		const result = res?.profileObj || {}
-		const token = res?.tokenId || ''
-
-		await googleLogin({ result, token })
-		navigate('/posts', { replace: true })
-		navigate(0)
-	}
-
-	const onGoogleFailure = (res: unknown) => {
-		showError('Something went wrong when trying to log in with Google. Please try again.')
-		console.error('Google login was unsuccessful: ', res)
+	const handleAuthSuccess = () => {
+		// Full navigation so every component picks up the new session from localStorage
+		window.location.replace('/posts')
 	}
 
 	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault()
 		e.stopPropagation()
 
-		const target = e.target as typeof e.target & {
-			firstName?: { value: string }
-			lastName?: { value: string }
-			email: { value: string }
-			password: { value: string }
-			confirmPassword?: { value: string }
-		}
+		const formData = new FormData(e.currentTarget)
+		const getField = (name: string) => String(formData.get(name) ?? '')
 
 		if (isSignup) {
+			const password = getField('password')
+			const confirmPassword = getField('confirmPassword')
+
+			if (password !== confirmPassword) {
+				setConfirmPasswordError("Passwords don't match.")
+
+				return
+			}
+
+			setConfirmPasswordError('')
+
 			try {
 				await signup({
-					firstName: target.firstName?.value || '',
-					lastName: target.lastName?.value || '',
-					email: target.email.value,
-					password: target.password.value,
-					confirmPassword: target.confirmPassword?.value || '',
+					firstName: getField('firstName'),
+					lastName: getField('lastName'),
+					email: getField('email'),
+					password,
+					confirmPassword,
 				})
-				navigate('/posts', { replace: true })
-				navigate(0)
+				handleAuthSuccess()
 			} catch (err) {
-				showError('Something went wrong when trying to sign up. Please try again.')
 				console.error(err)
-				throw err
+				showError(
+					getApiErrorMessage(err) ||
+						'Something went wrong when trying to sign up. Please try again.'
+				)
 			}
 		} else {
 			try {
 				await login({
-					email: target.email.value,
-					password: target.password.value,
+					email: getField('email'),
+					password: getField('password'),
 				})
-				navigate('/posts', { replace: true })
-				navigate(0)
+				handleAuthSuccess()
 			} catch (err) {
 				console.error(err)
-				throw err
+				showError(
+					getApiErrorMessage(err) ||
+						'Something went wrong when trying to log in. Please try again.'
+				)
 			}
 		}
 	}
@@ -104,6 +101,7 @@ const Auth = () => {
 								<FormInput
 									autoFocus
 									isRequired
+									autoComplete='given-name'
 									dataCy='auth-first-name'
 									label='First Name'
 									maxLength={25}
@@ -112,6 +110,7 @@ const Auth = () => {
 									tooltip='Required'
 								/>
 								<FormInput
+									autoComplete='family-name'
 									dataCy='auth-last-name'
 									label='Last Name'
 									maxLength={25}
@@ -121,6 +120,7 @@ const Auth = () => {
 						)}
 						<FormInput
 							isRequired
+							autoComplete='email'
 							dataCy='auth-email'
 							label='Email'
 							maxLength={35}
@@ -131,6 +131,7 @@ const Auth = () => {
 						/>
 						<FormInput
 							isRequired
+							autoComplete={isSignup ? 'new-password' : 'current-password'}
 							dataCy='auth-password'
 							errorBorderColor='red.300'
 							label='Password'
@@ -150,6 +151,7 @@ const Auth = () => {
 						{isSignup && (
 							<FormInput
 								isRequired
+								autoComplete='new-password'
 								dataCy='auth-confirm-password'
 								errorBorderColor='red.300'
 								label='Repeat Password'
@@ -165,6 +167,8 @@ const Auth = () => {
 								}
 								tooltip='Required'
 								type={showRepeatPassword ? 'text' : 'password'}
+								validation={confirmPasswordError}
+								onChange={() => confirmPasswordError && setConfirmPasswordError('')}
 							/>
 						)}
 						<Button
@@ -181,32 +185,15 @@ const Auth = () => {
 					</Stack>
 				</form>
 
-				<Text align='center' fontWeight='bold'>
-					or
-				</Text>
-
-				<GoogleLogin
-					clientId={clientId || ''}
-					cookiePolicy={'single_host_origin'}
-					render={({ disabled, onClick }) => (
-						<Button
-							className={disabled ? '' : 'button'}
-							data-cy='auth-google-login-signup'
-							isDisabled={disabled}
-							leftIcon={<FaGoogle />}
-							size='lg'
-							variant='outline'
-							onClick={onClick}
-						>
-							Google Login
-						</Button>
-					)}
-					onFailure={onGoogleFailure}
-					onSuccess={onGoogleSuccess}
-				/>
-
 				<Flex justify='flex-end'>
-					<Button size='sm' variant='ghost' onClick={setIsSignup.toggle}>
+					<Button
+						size='sm'
+						variant='ghost'
+						onClick={() => {
+							setConfirmPasswordError('')
+							setIsSignup.toggle()
+						}}
+					>
 						{isSignup
 							? 'Already have an account? Login'
 							: "Don't have an account? Sign up"}
