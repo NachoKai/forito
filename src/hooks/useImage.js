@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { v4 as uuid } from 'uuid'
 
-import { firebaseApp } from '../firebaseApp'
+import { api } from '../api/api'
 import { usePostsStore } from '../state/postsStore'
 import { showError } from '../utils/showError'
 
@@ -15,19 +14,35 @@ export const useImage = (postData, setPostData) => {
 			setImages(imageList)
 
 			const imageFile = imageList?.[0]?.file
-			const imageName = imageFile ? imageFile.name : ''
-			const storageRef = firebaseApp.storage().ref()
-			const imagePath = storageRef.child(imageFile?.name)
 
-			await imagePath.put(imageFile)
-			const imageURL = imagePath ? await imagePath.getDownloadURL() : ''
+			if (!imageFile) {
+				setPostData({
+					...postData,
+					selectedFile: { url: null, name: null, id: null },
+				})
+
+				return
+			}
+
+			const formData = new FormData()
+
+			formData.append('file', imageFile)
+
+			// The server stores images in ImageKit. Use a longer timeout because
+			// the free server instance can take a while to wake up.
+			const response = await api.post('/uploads', formData, { timeout: 90_000 })
+			const uploaded = response?.data?.data || response?.data
+
+			if (!uploaded?.url) {
+				throw new Error('Upload response has no image URL')
+			}
 
 			setPostData({
 				...postData,
 				selectedFile: {
-					url: imageURL,
-					name: imageName,
-					id: postData?.selectedFile?.id ? postData?.selectedFile?.id : uuid(),
+					url: uploaded.url,
+					name: uploaded.name || imageFile.name,
+					id: uploaded.id,
 				},
 			})
 		} catch (err) {
