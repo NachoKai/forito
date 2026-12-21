@@ -35,6 +35,21 @@ interface DeleteCommentParams {
 	commentId: string
 }
 
+const invalidatePostLists = (queryClient: ReturnType<typeof useQueryClient>) =>
+	Promise.all([
+		queryClient.invalidateQueries({ queryKey: ['postsQuery'] }),
+		queryClient.invalidateQueries({ queryKey: ['allPostsQuery'] }),
+		queryClient.invalidateQueries({ queryKey: ['postsByCreatorQuery'] }),
+		queryClient.invalidateQueries({ queryKey: ['postsBySearchQuery'] }),
+		queryClient.invalidateQueries({ queryKey: ['savedPostsQuery'] }),
+	])
+
+const invalidatePost = (queryClient: ReturnType<typeof useQueryClient>, id: string) =>
+	Promise.all([
+		queryClient.invalidateQueries({ queryKey: ['postQuery', id] }),
+		invalidatePostLists(queryClient),
+	])
+
 export const useAllPosts = () => {
 	const allPostsQuery = useQuery({
 		queryKey: ['allPostsQuery'],
@@ -215,10 +230,7 @@ export const useCreatePost = () => {
 			}
 		},
 		onSuccess: async () => {
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
-			await queryClient.refetchQueries({ queryKey: ['postsByCreatorQuery'] })
-			await queryClient.refetchQueries({ queryKey: ['savedPostsQuery'] })
-			await queryClient.refetchQueries({ queryKey: ['postsBySearchQuery'] })
+			await invalidatePostLists(queryClient)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to create post. Please try again.')
@@ -243,8 +255,7 @@ export const useUpdatePost = () => {
 			}
 		},
 		onSuccess: async ({ id }) => {
-			await queryClient.refetchQueries({ queryKey: ['postQuery', Number(id)] })
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
+			await invalidatePost(queryClient, id)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to update post. Please try again.')
@@ -268,7 +279,7 @@ export const useDeletePost = () => {
 		},
 		onSuccess: async ({ id }) => {
 			queryClient.removeQueries({ queryKey: ['postQuery', id] })
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
+			await invalidatePostLists(queryClient)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to delete post. Please try again.')
@@ -291,8 +302,7 @@ export const useLikePost = () => {
 			}
 		},
 		onSuccess: async ({ id }) => {
-			await queryClient.refetchQueries({ queryKey: ['postQuery', Number(id)] })
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
+			await invalidatePost(queryClient, id)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to like post. Please try again.')
@@ -315,9 +325,7 @@ export const useSavePost = () => {
 			}
 		},
 		onSuccess: async ({ id }) => {
-			await queryClient.refetchQueries({ queryKey: ['postQuery', Number(id)] })
-			await queryClient.refetchQueries({ queryKey: ['savedPostsQuery'] })
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
+			await invalidatePost(queryClient, id)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to save post. Please try again.')
@@ -341,8 +349,7 @@ export const useAddComment = () => {
 			}
 		},
 		onSuccess: async ({ id }) => {
-			await queryClient.refetchQueries({ queryKey: ['postQuery', Number(id)] })
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
+			await invalidatePost(queryClient, id)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to add comment. Please try again.')
@@ -366,8 +373,7 @@ export const useDeleteComment = () => {
 			}
 		},
 		onSuccess: async ({ id }) => {
-			await queryClient.refetchQueries({ queryKey: ['postQuery', Number(id)] })
-			await queryClient.refetchQueries({ queryKey: ['postsQuery'] })
+			await invalidatePost(queryClient, id)
 		},
 		onError: () => {
 			showError('Something went wrong when trying to delete comment. Please try again.')

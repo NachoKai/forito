@@ -9,7 +9,7 @@ import { getUserLocalStorage } from '../utils/getUserLocalStorage'
 
 interface CommentProps {
 	comment: CommentI
-	deleteComment: (params: { id: string; commentId: string }) => void
+	deleteComment: (params: { id: string; commentId: string }) => void | Promise<void>
 	postId: string
 }
 

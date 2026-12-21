@@ -104,7 +104,7 @@ export const Post = ({ post, onOpen, highlight }: PostProps) => {
 	)
 	const uniqueTags = useMemo(() => [...new Set(tags)].filter(Boolean), [tags])
 	const { handleLike, likeLoading } = useLike(_id, creator, isPostCreator, hasUserLike)
-	const { handleSave, saveLoading } = useSave(_id, creator, isPostCreator, hasUserLike)
+	const { handleSave, saveLoading } = useSave(_id, creator, isPostCreator, hasUserSaved)
 	const isSaved = (hasUserSaved && !saveLoading) || (!hasUserSaved && saveLoading)
 	const isLiked = (hasUserLike && !likeLoading) || (!hasUserLike && likeLoading)
 

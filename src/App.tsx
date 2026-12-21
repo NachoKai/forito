@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Button, Stack, useDisclosure } from '@chakra-ui/react'
-import { createStandaloneToast } from '@chakra-ui/toast'
 import loadable from '@loadable/component'
 import { FaChevronUp } from 'react-icons/fa'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -33,7 +32,6 @@ export const App = () => {
 	const { isOpen, onOpen, onClose } = useDisclosure()
 	const { checkScrollTop, scrollTop, showScroll } = useScroll()
 	const { setCurrentId } = usePostsStore()
-	const { ToastContainer } = createStandaloneToast()
 	const user: UserI = getUserLocalStorage()
 	const userId = user?.result?.googleId || user?.result?._id
 
@@ -102,7 +100,6 @@ export const App = () => {
 				<FaChevronUp />
 			</Button>
 			<Footer />
-			<ToastContainer />
 		</BrowserRouter>
 	)
 }

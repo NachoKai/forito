@@ -72,22 +72,42 @@ export const Form = ({ isOpen, onOpen, onClose }: FormProps) => {
 				})
 			}
 
-			const newPost = {
-				...postData,
-				name: user?.result?.name,
+			const userName = user?.result?.name
+			const normalizedTags = (postData?.tags || [])
+				.map((tag: string) => tag.trim())
+				.filter(Boolean)
+			const basePost = {
+				title: postData?.title?.trim(),
+				message: postData?.message?.trim(),
+				tags: normalizedTags,
+				selectedFile: postData?.selectedFile || { url: null, name: null, id: null },
+				privacy: postData?.privacy || 'public',
+				// The API validates `alt` as a non-empty string on update.
+				alt: postData?.alt?.trim() || postData?.title?.trim(),
+				name: userName,
 			}
 
 			if (currentId === null) {
-				createPost(newPost)
+				await createPost(basePost)
 			} else {
-				updatePost({ id: currentId, post: newPost })
+				// Send only fields accepted by the API update DTO.
+				await updatePost({
+					id: currentId,
+					post: {
+						...basePost,
+						creator: postData?.creator,
+						likes: postData?.likes || [],
+						saves: postData?.saves || [],
+						comments: postData?.comments || [],
+						createdAt: postData?.createdAt,
+					},
+				})
 			}
 
 			handleClear()
 			onClose()
 		} catch (err) {
 			console.error(err)
-			throw err
 		}
 	}
 

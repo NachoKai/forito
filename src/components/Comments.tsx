@@ -49,7 +49,11 @@ export const Comments = ({
 			}
 
 			await addComment({ id: postId, value: commentContent })
-			setComments([...comments, commentContent])
+			setComments(prev =>
+				prev.some(item => item.commentId === commentContent.commentId)
+					? prev
+					: [...prev, commentContent]
+			)
 			setComment('')
 
 			if (!isPostCreator) {
@@ -67,7 +71,6 @@ export const Comments = ({
 			}
 		} catch (err) {
 			console.error(err)
-			throw err
 		}
 	}, [
 		userId,
@@ -75,12 +78,23 @@ export const Comments = ({
 		comment,
 		addComment,
 		postId,
-		comments,
 		isPostCreator,
 		addNotification,
 		creator,
 		userName,
 	])
+
+	const handleDeleteComment = useCallback(
+		async ({ id, commentId }: { id: string; commentId: string }) => {
+			try {
+				await deleteComment({ id, commentId })
+				setComments(prev => prev.filter(item => item.commentId !== commentId))
+			} catch (err) {
+				console.error(err)
+			}
+		},
+		[deleteComment]
+	)
 
 	const handleClear = useCallback(() => setComment(''), [])
 
@@ -92,7 +106,7 @@ export const Comments = ({
 						<Comment
 							key={comment.commentId}
 							comment={comment}
-							deleteComment={deleteComment}
+							deleteComment={handleDeleteComment}
 							postId={postId}
 						/>
 					))

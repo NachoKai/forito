@@ -68,7 +68,10 @@ export const FormBody = ({
 						onChange={e => {
 							setPostData({
 								...postData,
-								tags: e.target.value.toLowerCase().trim().split(','),
+								tags: e.target.value
+									.toLowerCase()
+									.split(',')
+									.map(tag => tag.trim()),
 							})
 						}}
 					/>

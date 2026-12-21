@@ -6,7 +6,7 @@ import { useAddNotification } from './data/auth'
 import { useSavePost } from './data/posts'
 import { showError } from '../utils/showError'
 
-export const useSave = (id, creator, isPostCreator, hasUserLike) => {
+export const useSave = (id, creator, isPostCreator, hasUserSaved) => {
 	const { mutateAsync: savePost, isLoading } = useSavePost()
 	const { mutateAsync: addNotification } = useAddNotification()
 	const user = getUserLocalStorage()
@@ -16,7 +16,7 @@ export const useSave = (id, creator, isPostCreator, hasUserLike) => {
 		try {
 			await savePost(id)
 
-			if (!isPostCreator && !hasUserLike) {
+			if (!isPostCreator && !hasUserSaved) {
 				await addNotification({
 					userId: creator,
 					notification: {
@@ -43,5 +43,5 @@ useSave.propTypes = {
 	id: PropTypes.string,
 	creator: PropTypes.string,
 	isPostCreator: PropTypes.bool,
-	hasUserLike: PropTypes.bool,
+	hasUserSaved: PropTypes.bool,
 }
