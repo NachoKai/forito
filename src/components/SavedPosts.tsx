@@ -15,14 +15,14 @@ const SavedPosts = () => {
 	const user = getUserLocalStorage()
 	const userId = user?.result?.googleId || user?.result?._id
 	const { id } = useParams<{ id: string }>()
-	const { savedPosts, count, isLoading, isSuccess, isError, error } = useSavedPosts(id)
-	const publicPosts = isSuccess && count > 0 && getPublicPosts(savedPosts)
+	const { savedPosts, isLoading, isSuccess, isError, error } = useSavedPosts(id)
+	const publicPosts = isSuccess ? getPublicPosts(savedPosts || []) : []
 
 	if (userId !== id) return null
 	if (isError) return <ErrorPage error={error} />
 	if (isLoading) return <Loading />
 
-	if (!publicPosts?.length) {
+	if (!publicPosts.length) {
 		return (
 			<StaggeredSlideFade
 				align='center'
@@ -61,12 +61,14 @@ const SavedPosts = () => {
 			<Stack spacing='2'>
 				<Text fontSize='2xl'>Saved Posts</Text>
 				<Text fontSize='md'>
-					{count ? (count === 1 ? `${count} Post` : `${count} Posts`) : ''}
+					{publicPosts.length === 1
+						? `${publicPosts.length} Post`
+						: `${publicPosts.length} Posts`}
 				</Text>
 			</Stack>
 
 			<StaggeredSlideFade spacing='3'>
-				{savedPosts?.map(post => (
+				{publicPosts.map(post => (
 					<Post key={post._id} post={post} />
 				))}
 			</StaggeredSlideFade>

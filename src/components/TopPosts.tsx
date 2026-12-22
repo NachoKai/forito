@@ -4,6 +4,7 @@ import { FaSearch } from 'react-icons/fa'
 
 import { useAllPosts } from '../hooks/data/posts'
 import { CreateGradColor } from '../theme'
+import { getPublicPosts } from '../utils/getPublicPosts'
 import { getTopPosts } from '../utils/getTopPosts'
 import { Loading } from './common/Loading'
 import { StaggeredSlideFade } from './common/StaggeredSlideFade'
@@ -12,8 +13,9 @@ import { Post } from './Post'
 
 const TopPosts = () => {
 	const { allPosts, isSuccess, isLoading, isError, error } = useAllPosts()
-	const postsWithLikes = allPosts?.filter(post => post?.likes?.length > 0)
-	const havePosts = postsWithLikes?.length && postsWithLikes.length > 0
+	const publicPosts = getPublicPosts(allPosts || [])
+	const postsWithLikes = publicPosts.filter(post => post?.likes?.length > 0)
+	const havePosts = postsWithLikes.length > 0
 	const topPosts = isSuccess && getTopPosts(postsWithLikes, 5)
 
 	if (isError) return <ErrorPage error={error} />

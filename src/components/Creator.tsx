@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom'
 import { useGetUser } from '../hooks/data/auth'
 import { usePostsByCreator } from '../hooks/data/posts'
 import { CreateGradColor } from '../theme'
+import { getPublicPosts } from '../utils/getPublicPosts'
 import ErrorPage from './ErrorPage'
 import { Post } from './Post'
 import { Loading } from './common/Loading'
@@ -20,12 +21,13 @@ const Creator = () => {
 	} = useGetUser(id)
 	const {
 		postsByCreator,
-		count,
 		isLoading: isPostsByCreatorLoading,
 		isError: isPostsByCreatorError,
 		error: postsByCreatorError,
 	} = usePostsByCreator(id)
 	const isLoading = isUserLoading || isPostsByCreatorLoading
+	const publicPosts = getPublicPosts(postsByCreator || [])
+	const count = publicPosts.length
 
 	if (isUserError) return <ErrorPage error={userError} />
 	if (isPostsByCreatorError) return <ErrorPage error={postsByCreatorError} />
@@ -33,7 +35,7 @@ const Creator = () => {
 
 	return (
 		<>
-			{postsByCreator?.length ? (
+			{count ? (
 				<StaggeredSlideFade
 					borderRadius='24px'
 					h='100%'
@@ -48,7 +50,7 @@ const Creator = () => {
 						</Text>
 					</Stack>
 					<StaggeredSlideFade spacing='3'>
-						{postsByCreator?.map(post => (
+						{publicPosts.map(post => (
 							<Post key={post._id} post={post} />
 						))}
 					</StaggeredSlideFade>

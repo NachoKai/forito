@@ -91,7 +91,7 @@ export const Post = ({ post, onOpen, highlight }: PostProps) => {
 	const isPrivate = privacy === 'private'
 	const isPostCreator = checkIsPostCreator(user, creator)
 	const isAdmin = checkIsAdmin(userEmail)
-	const showPost = !isPrivate || (isPrivate && isPostCreator) || isAdmin
+	const showPost = !isPrivate || isPostCreator
 	const initialFocusRef = useRef(null)
 	const isUserLogged = !isEmpty(user?.result)
 	const createdAtDate = useMemo(

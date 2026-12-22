@@ -13,16 +13,15 @@ import { StaggeredSlideFade } from './common/StaggeredSlideFade'
 const Tags = () => {
 	const { name } = useParams<{ name: string }>()
 	const searchQuery = { search: '', tags: name }
-	const { postsBySearch, isLoading, isError, error, isSuccess } =
-		usePostsBySearch(searchQuery)
-	const postsQuantity = postsBySearch?.length
+	const { postsBySearch, isLoading, isError, error } = usePostsBySearch(searchQuery)
+	const publicPosts = getPublicPosts(postsBySearch || [])
+	const postsQuantity = publicPosts.length
 	const title = postsQuantity === 1 ? `${postsQuantity} Post` : `${postsQuantity} Posts`
-	const publicPosts = isSuccess && postsBySearch?.length && getPublicPosts(postsBySearch)
 
 	if (isError) return <ErrorPage error={error} />
 	if (isLoading) return <Loading />
 
-	return publicPosts?.length ? (
+	return publicPosts.length ? (
 		<StaggeredSlideFade
 			borderRadius='24px'
 			h='100%'
@@ -36,7 +35,7 @@ const Tags = () => {
 			</Stack>
 
 			<StaggeredSlideFade spacing='3'>
-				{postsBySearch?.map(post => (
+				{publicPosts.map(post => (
 					<Post key={post._id} post={post} />
 				))}
 			</StaggeredSlideFade>

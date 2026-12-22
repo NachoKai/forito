@@ -23,9 +23,9 @@ import { Comments } from '../components/Comments'
 import { usePost, usePostsBySearch } from '../hooks/data/posts'
 import { CreateGradColor } from '../theme'
 import { UserLocalStorageI } from '../types'
-import { checkIsAdmin } from '../utils/checkIsAdmin'
 import { checkIsPostCreator } from '../utils/checkIsPostCreator'
 import { getColorTheme } from '../utils/getColorTheme'
+import { getPublicPosts } from '../utils/getPublicPosts'
 import ErrorPage from './ErrorPage'
 import { RecommendedPost } from './RecommendedPost'
 import { Loading } from './common/Loading'
@@ -49,11 +49,9 @@ const PostDetails = ({ user }: PostDetailsProps) => {
 	} = usePost(id)
 	const postComments = post?.comments
 	const postId = post?._id
-	const userEmail = user?.result?.email
 	const isPrivate = post?.privacy === 'private'
 	const isPostCreator = checkIsPostCreator(user, post?.creator)
-	const isAdmin = checkIsAdmin(userEmail)
-	const showPost = !isPrivate || (isPrivate && isPostCreator) || isAdmin
+	const showPost = !isPrivate || isPostCreator
 	const searchQuery = { search: 'none', tags: post?.tags?.join(',') }
 	const {
 		postsBySearch,
@@ -61,7 +59,9 @@ const PostDetails = ({ user }: PostDetailsProps) => {
 		isError: isPostsBySearchError,
 		error: postsBySearchError,
 	} = usePostsBySearch(searchQuery)
-	const recommendedPosts = postsBySearch?.filter(({ _id }) => _id !== post?._id)
+	const recommendedPosts = getPublicPosts(postsBySearch || []).filter(
+		({ _id }) => _id !== post?._id
+	)
 	const createdAtDate = isValid(new Date(post?.createdAt))
 		? new Date(post.createdAt)
 		: new Date()

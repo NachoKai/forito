@@ -5,6 +5,10 @@
 	"outputDirectory": "build",
 	"rewrites": [
 		{
+			"source": "/api/(.*)",
+			"destination": "https://forito-server.vercel.app/api/$1"
+		},
+		{
 			"source": "/(.*)",
 			"destination": "/index.html"
 		}

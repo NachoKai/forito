@@ -15,11 +15,8 @@ interface PostsProps {
 }
 
 export const Posts = ({ onOpen, posts, highlight }: PostsProps) => {
-	const havePosts = posts?.length && posts.length > 0
-	const publicPosts = useMemo(
-		() => (posts?.length ? getPublicPosts(posts) : undefined),
-		[posts]
-	)
+	const publicPosts = useMemo(() => (posts?.length ? getPublicPosts(posts) : []), [posts])
+	const havePosts = publicPosts.length > 0
 
 	return (
 		<Flex flexGrow='1' minH='100vh' w='100%'>

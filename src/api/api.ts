@@ -3,14 +3,21 @@ import axios, { InternalAxiosRequestConfig } from 'axios'
 import { isDev } from '../utils/checkIsDev'
 import { getUserLocalStorage } from '../utils/getUserLocalStorage'
 
+const LEGACY_SERVER_URL = 'https://forito-server.onrender.com'
+
 const getBaseURL = () => {
 	if (isDev) {
 		return 'http://localhost:5000/api'
 	}
-	const serverUrl = process.env.REACT_APP_SERVER_URL || ''
+	const serverUrl = (process.env.REACT_APP_SERVER_URL || '').trim().replace(/\/$/, '')
 
-	// Remove trailing slash if present, then add /api
-	return `${serverUrl.replace(/\/$/, '')}/api`
+	// Production is proxied through the frontend deployment's /api rewrite.
+	// Ignore the retired Render URL so older project settings keep working.
+	if (!serverUrl || serverUrl === LEGACY_SERVER_URL) {
+		return '/api'
+	}
+
+	return `${serverUrl}/api`
 }
 
 export const api = axios.create({
