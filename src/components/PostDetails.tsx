@@ -69,6 +69,8 @@ const PostDetails = ({ user }: PostDetailsProps) => {
 		? new Date(post.updatedAt)
 		: null
 	const progressBarColor = getColorTheme(theme)
+	// CreateGradColor calls useColorModeValue, so it must run on every render.
+	const gradColor = CreateGradColor('primary', 300, 900, 50, 400)
 
 	const shareOnTwitter = () => {
 		const url = `${BASE_URL}/${id}`
@@ -246,7 +248,7 @@ const PostDetails = ({ user }: PostDetailsProps) => {
 
 				<Text
 					bgClip='text'
-					bgGradient={CreateGradColor('primary', 300, 900, 50, 400)}
+					bgGradient={gradColor}
 					fontSize='lg'
 					fontWeight='bold'
 					id='comments'
@@ -269,7 +271,7 @@ const PostDetails = ({ user }: PostDetailsProps) => {
 					<Stack overflow='auto' spacing={{ sm: '6', md: '8', lg: '8', xl: '8' }}>
 						<Text
 							bgClip='text'
-							bgGradient={CreateGradColor('primary', 300, 900, 50, 400)}
+							bgGradient={gradColor}
 							fontSize='lg'
 							fontWeight='bold'
 						>
@@ -306,7 +308,7 @@ const PostDetails = ({ user }: PostDetailsProps) => {
 			<Heading
 				as='h2'
 				bgClip='text'
-				bgGradient={CreateGradColor('primary', 300, 900, 50, 400)}
+				bgGradient={gradColor}
 				fontSize='4xl'
 				fontWeight='bold'
 			>
