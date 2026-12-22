@@ -11,11 +11,13 @@ describe('Footer', () => {
 		const rights = screen.getByText(/forito\. all rights reserved\./i)
 		const madeBy = screen.getByText(/made with ♥️ in 🇦🇷 by/i)
 		const link = screen.getByRole('link', { name: /nacho caiafa/i })
+		const version = screen.getByTitle('App version')
 
 		expect(home).toBeInTheDocument()
 		expect(about).toBeInTheDocument()
 		expect(rights).toBeInTheDocument()
 		expect(madeBy).toBeInTheDocument()
 		expect(link).toBeInTheDocument()
+		expect(version).toHaveTextContent(/^v\d+\.\d+\.\d+$/)
 	})
 })

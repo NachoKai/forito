@@ -3,6 +3,8 @@ import { FaGithub } from 'react-icons/fa'
 import { Link } from 'react-router-dom'
 import styled from '@emotion/styled'
 
+import { version } from '../../package.json'
+
 const GITHUB_URL = 'https://github.com/NachoKai/forito'
 
 const Footer = () => {
@@ -46,6 +48,9 @@ const Footer = () => {
 			>
 				<Text fontSize='sm'>
 					&#169; {new Date().getFullYear()} Forito. All rights reserved.
+				</Text>
+				<Text fontSize='sm' title='App version'>
+					v{version}
 				</Text>
 				<Text fontSize='sm'>
 					Made with ♥️ in 🇦🇷 by{' '}
