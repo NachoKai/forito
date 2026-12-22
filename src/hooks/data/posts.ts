@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -17,6 +17,7 @@ import {
 	updatePost,
 } from '../../clients/postsClients'
 import { CommentI, PostI, SearchQueryI } from '../../types'
+import { getUserLocalStorage } from '../../utils/getUserLocalStorage'
 import { showError } from '../../utils/showError'
 import { showSuccess } from '../../utils/showSuccess'
 
@@ -49,6 +50,79 @@ const invalidatePost = (queryClient: ReturnType<typeof useQueryClient>, id: stri
 		queryClient.invalidateQueries({ queryKey: ['postQuery', id] }),
 		invalidatePostLists(queryClient),
 	])
+
+const POST_QUERY_KEYS = [
+	'allPostsQuery',
+	'postQuery',
+	'postsQuery',
+	'postsBySearchQuery',
+	'postsByCreatorQuery',
+	'savedPostsQuery',
+]
+
+const getCurrentUserId = () => {
+	const user = getUserLocalStorage()
+
+	return user?.result?.googleId || user?.result?._id || null
+}
+
+const toggleUserId = (ids: string[] | undefined, userId: string) =>
+	ids?.includes(userId) ? ids.filter(id => id !== userId) : [...(ids || []), userId]
+
+// Apply a change to one post in every cached list and detail query.
+const updatePostInCaches = (
+	queryClient: QueryClient,
+	postId: string,
+	update: (post: PostI) => PostI
+) => {
+	const updateList = (list?: PostI[]) =>
+		list?.map(post => (post?._id === postId ? update(post) : post))
+
+	queryClient.setQueriesData({ queryKey: ['allPostsQuery'] }, (old: any) =>
+		old?.data?.data
+			? { ...old, data: { ...old.data, data: updateList(old.data.data) } }
+			: old
+	)
+
+	queryClient.setQueriesData({ queryKey: ['postsQuery'] }, (old: any) =>
+		old?.data ? { ...old, data: updateList(old.data) } : old
+	)
+
+	queryClient.setQueriesData({ queryKey: ['postsBySearchQuery'] }, (old: any) =>
+		old?.data?.data
+			? { ...old, data: { ...old.data, data: updateList(old.data.data) } }
+			: old
+	)
+
+	queryClient.setQueriesData({ queryKey: ['postsByCreatorQuery'] }, (old: any) =>
+		old?.data?.data
+			? { ...old, data: { ...old.data, data: updateList(old.data.data) } }
+			: old
+	)
+
+	queryClient.setQueriesData({ queryKey: ['savedPostsQuery'] }, (old: any) =>
+		old?.data ? { ...old, data: updateList(old.data) } : old
+	)
+
+	queryClient.setQueriesData({ queryKey: ['postQuery'] }, (old: any) =>
+		old?.data?._id === postId ? { ...old, data: update(old.data) } : old
+	)
+}
+
+const snapshotPostQueries = (queryClient: QueryClient) =>
+	POST_QUERY_KEYS.flatMap(key => queryClient.getQueriesData({ queryKey: [key] }))
+
+const cancelPostQueries = (queryClient: QueryClient) =>
+	Promise.all(POST_QUERY_KEYS.map(key => queryClient.cancelQueries({ queryKey: [key] })))
+
+const restorePostQueries = (
+	queryClient: QueryClient,
+	snapshot: ReturnType<typeof snapshotPostQueries> | undefined
+) => {
+	snapshot?.forEach(([queryKey, data]) => {
+		queryClient.setQueryData(queryKey, data)
+	})
+}
 
 export const useAllPosts = () => {
 	const allPostsQuery = useQuery({
@@ -293,19 +367,40 @@ export const useLikePost = () => {
 	return useMutation({
 		mutationFn: async (id: string) => {
 			try {
-				await likePost(id)
+				const { data } = await likePost(id)
 
-				return { id }
+				return { id, post: data as PostI }
 			} catch (err) {
 				console.error(err)
 				throw err
 			}
 		},
-		onSuccess: async ({ id }) => {
-			await invalidatePost(queryClient, id)
+		onMutate: async (id: string) => {
+			const userId = getCurrentUserId()
+
+			await cancelPostQueries(queryClient)
+			const previous = snapshotPostQueries(queryClient)
+
+			if (userId) {
+				updatePostInCaches(queryClient, id, post => ({
+					...post,
+					likes: toggleUserId(post.likes, userId),
+				}))
+			}
+
+			return { previous }
 		},
-		onError: () => {
+		onError: (_error, _id, context) => {
+			restorePostQueries(queryClient, context?.previous)
 			showError('Something went wrong when trying to like post. Please try again.')
+		},
+		onSuccess: async ({ id, post }) => {
+			// Replace the optimistic value with the copy saved by the server.
+			if (post?._id) {
+				updatePostInCaches(queryClient, id, () => post)
+			}
+
+			await invalidatePost(queryClient, id)
 		},
 	})
 }
@@ -316,19 +411,51 @@ export const useSavePost = () => {
 	return useMutation({
 		mutationFn: async (id: string) => {
 			try {
-				await savePost(id)
+				const { data } = await savePost(id)
 
-				return { id }
+				return { id, post: data as PostI }
 			} catch (err) {
 				console.error(err)
 				throw err
 			}
 		},
-		onSuccess: async ({ id }) => {
-			await invalidatePost(queryClient, id)
+		onMutate: async (id: string) => {
+			const userId = getCurrentUserId()
+
+			await cancelPostQueries(queryClient)
+			const previous = snapshotPostQueries(queryClient)
+
+			if (userId) {
+				updatePostInCaches(queryClient, id, post => ({
+					...post,
+					saves: toggleUserId(post.saves, userId),
+				}))
+
+				// Remove unsaved posts from the saved list right away.
+				queryClient.setQueriesData({ queryKey: ['savedPostsQuery'] }, (old: any) =>
+					old?.data
+						? {
+								...old,
+								data: old.data.filter((post: PostI) => post?.saves?.includes(userId)),
+						  }
+						: old
+				)
+			}
+
+			return { previous }
 		},
-		onError: () => {
+		onError: (_error, _id, context) => {
+			restorePostQueries(queryClient, context?.previous)
 			showError('Something went wrong when trying to save post. Please try again.')
+		},
+		onSuccess: async ({ id, post }) => {
+			// Replace the optimistic value with the copy saved by the server.
+			if (post?._id) {
+				updatePostInCaches(queryClient, id, () => post)
+			}
+
+			// Also refreshes the saved list when a new post is saved.
+			await invalidatePost(queryClient, id)
 		},
 	})
 }

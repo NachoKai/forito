@@ -5,15 +5,10 @@ import { FaRegThumbsUp, FaThumbsUp } from 'react-icons/fa'
 interface LikesProps {
 	likes?: string[]
 	isLiked: boolean
-	likeLoading: boolean
 }
 
-export const Likes = memo(({ likes, isLiked, likeLoading }: LikesProps) => {
-	const likesQuantity = likeLoading
-		? isLiked
-			? likes?.length + 1
-			: likes?.length - 1
-		: likes?.length
+export const Likes = memo(({ likes, isLiked }: LikesProps) => {
+	const likesQuantity = likes?.length
 
 	if (likesQuantity && likesQuantity > 0) {
 		return isLiked ? (

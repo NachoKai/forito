@@ -103,10 +103,12 @@ export const Post = ({ post, onOpen, highlight }: PostProps) => {
 		[updatedAt]
 	)
 	const uniqueTags = useMemo(() => [...new Set(tags)].filter(Boolean), [tags])
-	const { handleLike, likeLoading } = useLike(_id, creator, isPostCreator, hasUserLike)
-	const { handleSave, saveLoading } = useSave(_id, creator, isPostCreator, hasUserSaved)
-	const isSaved = (hasUserSaved && !saveLoading) || (!hasUserSaved && saveLoading)
-	const isLiked = (hasUserLike && !likeLoading) || (!hasUserLike && likeLoading)
+	const { handleLike } = useLike(_id, creator, isPostCreator, hasUserLike)
+	const { handleSave } = useSave(_id, creator, isPostCreator, hasUserSaved)
+	// Like and save update the shared cache right away, so the post prop
+	// already shows the new state while the request is still in flight.
+	const isSaved = !!hasUserSaved
+	const isLiked = !!hasUserLike
 
 	const openPost = useCallback(() => navigate(`/posts/${_id}`), [_id, navigate])
 
@@ -279,7 +281,7 @@ export const Post = ({ post, onOpen, highlight }: PostProps) => {
 										variant={isLiked ? 'ghost' : 'outline'}
 										onClick={handleLike}
 									>
-										<Likes isLiked={isLiked} likeLoading={likeLoading} likes={likes} />
+										<Likes isLiked={isLiked} likes={likes} />
 									</Button>
 									{(isPostCreator || isAdmin || userEmail) && (
 										<Menu isLazy>
