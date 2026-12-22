@@ -1,11 +1,13 @@
 {
   "name": "client",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "author": "Nacho Caiafa",
   "private": true,
   "proxy": "http://localhost:5000",
   "scripts": {
     "lint": "eslint --ext .jsx,.js,.tsx,.ts src",
+    "check": "node scripts/check.mjs",
+    "check:changed": "node scripts/check.mjs --changed",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,scss,md}\"",
     "start": "react-scripts start",
     "build": "react-scripts build",
