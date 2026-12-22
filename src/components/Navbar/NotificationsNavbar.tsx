@@ -46,24 +46,34 @@ export const NotificationsNavbar = ({ colorMode }: NotificationsNavbarProps) => 
 	const lastNotifications =
 		isNotificationsSuccess && calculateLastNotifications(notifications, 5)
 
-	const handleClick = () => {
-		if (isNotificationsSuccess) {
-			updateNotifications({
-				userId,
-				notifications: notifications.map((notification: NotificationI) => ({
-					...notification,
-					read: true,
-				})),
-			})
-		}
+	const markAsRead = (readIds: string[]) => {
+		if (!isNotificationsSuccess || !notifications) return
+
+		const hasChanges = notifications.some(
+			(notification: NotificationI) =>
+				!notification.read && readIds.includes(notification._id)
+		)
+
+		if (!hasChanges) return
+
+		updateNotifications({
+			userId,
+			notifications: notifications.map((notification: NotificationI) =>
+				readIds.includes(notification._id)
+					? { ...notification, read: true }
+					: notification
+			),
+		}).catch(err => console.error(err))
+	}
+
+	const handleMarkAllAsRead = () => {
+		if (!isNotificationsSuccess || !notifications) return
+
+		markAsRead(notifications.map((notification: NotificationI) => notification._id))
 	}
 
 	return (
-		<HStack
-			align='center'
-			spacing={{ sm: '4', md: '8', lg: '8', xl: '8' }}
-			onClick={handleClick}
-		>
+		<HStack align='center' spacing={{ sm: '4', md: '8', lg: '8', xl: '8' }}>
 			<Popover
 				isLazy
 				closeOnBlur={true}
@@ -115,7 +125,10 @@ export const NotificationsNavbar = ({ colorMode }: NotificationsNavbarProps) => 
 							<Link
 								key={notification?._id}
 								to={`/posts/${notification?.postId}`}
-								onClick={setIsDropdownOpen.off}
+								onClick={() => {
+									markAsRead([notification?._id])
+									setIsDropdownOpen.off()
+								}}
 							>
 								<PopoverBody
 									_hover={{ bg: colorMode === 'dark' ? 'gray.600' : 'gray.100' }}
@@ -146,13 +159,26 @@ export const NotificationsNavbar = ({ colorMode }: NotificationsNavbarProps) => 
 						<PopoverFooter
 							_hover={{ bg: colorMode === 'dark' ? 'gray.600' : 'gray.100' }}
 							borderRadius='md'
-							cursor='pointer'
 						>
-							<Link to={`/notifications/${userId}`} onClick={setIsDropdownOpen.off}>
-								<Text colorScheme='primary' fontSize='sm' fontWeight='bold'>
-									See all
-								</Text>
-							</Link>
+							<HStack justify='space-between'>
+								<Link to={`/notifications/${userId}`} onClick={setIsDropdownOpen.off}>
+									<Text colorScheme='primary' fontSize='sm' fontWeight='bold'>
+										See all
+									</Text>
+								</Link>
+								{hasNotReadNotifications && (
+									<Text
+										as='button'
+										colorScheme='primary'
+										cursor='pointer'
+										fontSize='sm'
+										fontWeight='bold'
+										onClick={handleMarkAllAsRead}
+									>
+										Mark all as read
+									</Text>
+								)}
+							</HStack>
 						</PopoverFooter>
 					)}
 				</PopoverContent>

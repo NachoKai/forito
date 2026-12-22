@@ -15,8 +15,16 @@ export const useSave = (id, creator, isPostCreator, hasUserSaved) => {
 	const handleSave = async () => {
 		try {
 			await savePost(id)
+		} catch (err) {
+			showError('Something went wrong when trying to save post. Please try again.')
+			console.error(err)
+			throw err
+		}
 
-			if (!isPostCreator && !hasUserSaved) {
+		// The save itself succeeded, so a notification failure must not be
+		// reported as a failed save.
+		if (!isPostCreator && !hasUserSaved) {
+			try {
 				await addNotification({
 					userId: creator,
 					notification: {
@@ -28,11 +36,9 @@ export const useSave = (id, creator, isPostCreator, hasUserSaved) => {
 						createdAt: new Date().toISOString(),
 					},
 				})
+			} catch (err) {
+				console.error(err)
 			}
-		} catch (err) {
-			showError('Something went wrong when trying to save post. Please try again.')
-			console.error(err)
-			throw err
 		}
 	}
 

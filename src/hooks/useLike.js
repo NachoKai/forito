@@ -15,8 +15,16 @@ export const useLike = (id, creator, isPostCreator, hasUserLike) => {
 	const handleLike = async () => {
 		try {
 			await likePost(id)
+		} catch (err) {
+			showError('Something went wrong when trying to like post. Please try again.')
+			console.error(err)
+			throw err
+		}
 
-			if (!isPostCreator && !hasUserLike) {
+		// The like itself succeeded, so a notification failure must not be
+		// reported as a failed like.
+		if (!isPostCreator && !hasUserLike) {
+			try {
 				await addNotification({
 					userId: creator,
 					notification: {
@@ -28,11 +36,9 @@ export const useLike = (id, creator, isPostCreator, hasUserLike) => {
 						createdAt: new Date().toISOString(),
 					},
 				})
+			} catch (err) {
+				console.error(err)
 			}
-		} catch (err) {
-			showError('Something went wrong when trying to like post. Please try again.')
-			console.error(err)
-			throw err
 		}
 	}
 

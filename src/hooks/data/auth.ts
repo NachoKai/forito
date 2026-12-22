@@ -203,7 +203,7 @@ export const useUpdateUserBirthday = () => {
 
 export const useNotifications = (userId: string) => {
 	const notificationsQuery = useQuery({
-		queryKey: ['notificationsQuery'],
+		queryKey: ['notificationsQuery', userId],
 		queryFn: async () => {
 			try {
 				const { data } = await getNotifications(userId)
@@ -216,23 +216,24 @@ export const useNotifications = (userId: string) => {
 		},
 		enabled: !!userId,
 		staleTime: 5 * 60 * 1000,
+		// Poll so likes/comments from other users show up without reloading the page.
+		refetchInterval: 30 * 1000,
 		onError: () => {
 			showError(
 				'Something went wrong when trying to get notifications. Please try again.'
 			)
 		},
 	})
+	const notifications: NotificationI[] = Array.isArray(notificationsQuery?.data)
+		? notificationsQuery.data
+		: []
 
 	return {
 		...notificationsQuery,
 		notifications: notificationsQuery?.data,
-		count: notificationsQuery?.data?.length,
-		readCount: notificationsQuery?.data?.filter(
-			(notification: NotificationI) => notification.read
-		).length,
-		notReadCount: notificationsQuery?.data?.filter(
-			(notification: NotificationI) => !notification.read
-		).length,
+		count: notifications.length,
+		readCount: notifications.filter(notification => notification.read).length,
+		notReadCount: notifications.filter(notification => !notification.read).length,
 	}
 }
 

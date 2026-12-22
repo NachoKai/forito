@@ -1,11 +1,12 @@
 import { HStack, Heading, Stack, Text, useColorMode } from '@chakra-ui/react'
 import { FaSearch } from 'react-icons/fa'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { IoMdNotificationsOutline } from 'react-icons/io'
 
 import { formatDistance } from 'date-fns'
-import { useNotifications } from '../hooks/data/auth'
+import { useNotifications, useUpdateNotifications } from '../hooks/data/auth'
 import { CreateGradColor } from '../theme'
+import { NotificationI } from '../types'
 import { calculateLastNotifications } from '../utils/calculateLastNotifications'
 import { displayNotificationType } from '../utils/displayNotificationType'
 import { getUserLocalStorage } from '../utils/getUserLocalStorage'
@@ -17,14 +18,36 @@ const Notifications = () => {
 	const { id } = useParams<{ id: string }>()
 	const user = getUserLocalStorage()
 	const userId = user?.result?.googleId || user?.result?._id
-	const { notifications, count, isSuccess, isError, error, isLoading } =
+	const { notifications, count, notReadCount, isSuccess, isError, error, isLoading } =
 		useNotifications(userId)
+	const { mutateAsync: updateNotifications } = useUpdateNotifications()
 	const lastNotifications = isSuccess && calculateLastNotifications(notifications, 100)
 	const { colorMode } = useColorMode()
 
-	if (userId !== id) return null
+	if (!userId) return null
+	if (userId !== id) return <Navigate replace={true} to={`/notifications/${userId}`} />
 	if (isError) return <ErrorPage error={error} />
 	if (isLoading) return <Loading />
+
+	const markAsRead = (readIds: string[]) => {
+		if (!notifications) return
+
+		const hasChanges = notifications.some(
+			(notification: NotificationI) =>
+				!notification.read && readIds.includes(notification._id)
+		)
+
+		if (!hasChanges) return
+
+		updateNotifications({
+			userId,
+			notifications: notifications.map((notification: NotificationI) =>
+				readIds.includes(notification._id)
+					? { ...notification, read: true }
+					: notification
+			),
+		}).catch(err => console.error(err))
+	}
 
 	if (!lastNotifications?.length) {
 		return (
@@ -70,18 +93,42 @@ const Notifications = () => {
 					</Text>
 				</HStack>
 
-				<Text fontSize='md'>
-					{count
-						? count === 1
-							? `${count} Notification`
-							: `${count} Notifications`
-						: ''}
-				</Text>
+				<HStack justify='space-between'>
+					<Text fontSize='md'>
+						{count
+							? count === 1
+								? `${count} Notification`
+								: `${count} Notifications`
+							: ''}
+					</Text>
+					{notReadCount > 0 && (
+						<Text
+							as='button'
+							colorScheme='primary'
+							cursor='pointer'
+							fontSize='sm'
+							fontWeight='bold'
+							onClick={() =>
+								markAsRead(
+									(notifications || []).map(
+										(notification: NotificationI) => notification._id
+									)
+								)
+							}
+						>
+							Mark all as read
+						</Text>
+					)}
+				</HStack>
 			</Stack>
 
 			<StaggeredSlideFade spacing='3'>
 				{lastNotifications?.map(notification => (
-					<Link key={notification?._id} to={`/posts/${notification?.postId}`}>
+					<Link
+						key={notification?._id}
+						to={`/posts/${notification?.postId}`}
+						onClick={() => markAsRead([notification?._id])}
+					>
 						<Stack
 							_hover={{ bg: colorMode === 'dark' ? 'gray.600' : 'gray.100' }}
 							borderRadius='md'
